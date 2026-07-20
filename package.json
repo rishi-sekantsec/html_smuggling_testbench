@@ -1,0 +1,15 @@
+{
+  "name": "html_smuggling",
+  "version": "1.0.0",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "start": "python -m http.server 9000"
+  },
+  "author": "Rishi Kant and Swastik Sharma",
+  "license": "Apache-2.0",
+  "description": "Test bed to mimic HTML / SVG smuggling attacks for research purposes.",
+  "dependencies": {
+    "sekant-intercept-js": "^1.0.0"
+  }
+}

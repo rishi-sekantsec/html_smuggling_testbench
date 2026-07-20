@@ -1,0 +1,1184 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>File Download Prototype</title>
+    <style>
+      body {
+        font-family: Arial, sans-serif;
+        max-width: 1200px;
+        margin: 0 auto;
+        padding: 12px;
+        background-color: #f5f5f5;
+      }
+      .container {
+        background: white;
+        padding: 14px;
+        border-radius: 8px;
+        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+      }
+      h1 {
+        color: #333;
+        text-align: center;
+        margin: 8px 0 12px;
+      }
+      .section {
+        margin: 12px 0;
+        padding: 10px;
+        border: 1px solid #ddd;
+        border-radius: 5px;
+      }
+      .section h2 {
+        margin-top: 0;
+        color: #555;
+      }
+      textarea {
+        width: 100%;
+        height: 120px;
+        margin-top: 10px;
+        font-family: monospace;
+        font-size: 12px;
+        padding: 10px;
+        border: 1px solid #ccc;
+        border-radius: 4px;
+        resize: vertical;
+      }
+      .payload-controls {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(280px, 1fr));
+        gap: 8px 14px;
+        align-items: start;
+      }
+      .filename-mime-row {
+        grid-column: 1 / -1;
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+      }
+      .zip-options-row {
+        grid-column: 1 / -1;
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+        align-items: start;
+      }
+      .inline-field {
+        min-width: 0;
+      }
+      .inline-field label {
+        display: block;
+        margin-bottom: 4px;
+      }
+      .zip-password-field {
+        margin-top: 0;
+      }
+      .zip-password-field label {
+        display: block;
+        margin-bottom: 4px;
+      }
+      .input-group {
+        margin: 0;
+      }
+      .input-group label {
+        display: inline-block;
+        margin-right: 10px;
+        font-weight: bold;
+      }
+      .radio-group {
+        display: inline-block;
+        margin-right: 20px;
+      }
+      .radio-group input[type="radio"] {
+        margin-right: 5px;
+      }
+      .filename-input {
+        width: min(100%, 320px);
+        padding: 5px;
+        border: 1px solid #ccc;
+        border-radius: 4px;
+      }
+      .drop-zone {
+        border: 2px dashed #ccc;
+        border-radius: 5px;
+        padding: 40px;
+        text-align: center;
+        background-color: #fafafa;
+        transition: all 0.3s ease;
+        cursor: pointer;
+      }
+      .drop-zone.dragover {
+        border-color: #007bff;
+        background-color: #e3f2fd;
+      }
+      .drop-zone p {
+        margin: 0;
+        color: #666;
+      }
+      .container.dragover-target {
+        outline: 3px dashed #007bff;
+        outline-offset: 6px;
+        background-color: #eef6ff;
+      }
+      .mimetype-select {
+        width: min(100%, 360px);
+        padding: 5px;
+        border: 1px solid #ccc;
+        border-radius: 4px;
+      }
+      .mime-recommended {
+        display: none;
+        margin-left: 8px;
+        font-size: 11px;
+        color: #155724;
+        background: #d4edda;
+        border: 1px solid #c3e6cb;
+        border-radius: 10px;
+        padding: 2px 8px;
+      }
+      .buttons {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+        margin: 20px 0;
+      }
+      button {
+        padding: 10px 20px;
+        background-color: #007bff;
+        color: white;
+        border: none;
+        border-radius: 5px;
+        cursor: pointer;
+        font-size: 14px;
+        transition: background-color 0.3s;
+      }
+      button:hover {
+        background-color: #0056b3;
+      }
+      button:disabled {
+        background-color: #ccc;
+        cursor: not-allowed;
+        opacity: 0.6;
+      }
+      .example-buttons {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 5px;
+        margin: 8px 0 0;
+      }
+      .example-buttons button {
+        padding: 5px 10px;
+        font-size: 12px;
+        background-color: #28a745;
+      }
+      .example-buttons button:hover {
+        background-color: #1e7e34;
+      }
+      .status {
+        margin: 20px 0;
+        padding: 10px;
+        border-radius: 5px;
+        display: none;
+      }
+      .status.success {
+        background-color: #d4edda;
+        color: #155724;
+        border: 1px solid #c3e6cb;
+      }
+      .status.error {
+        background-color: #f8d7da;
+        color: #721c24;
+        border: 1px solid #f5c6cb;
+      }
+      .status.info {
+        background-color: #d1ecf1;
+        color: #0c5460;
+        border: 1px solid #bee5eb;
+      }
+      .method-buttons {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+        gap: 10px;
+        margin: 8px 0;
+      }
+      .method-buttons button {
+        width: 100%;
+      }
+      @media (max-width: 900px) {
+        .payload-controls {
+          grid-template-columns: 1fr;
+        }
+        .filename-mime-row {
+          grid-template-columns: 1fr;
+        }
+        .zip-options-row {
+          grid-template-columns: 1fr;
+        }
+      }
+    </style>
+    <script>
+      /* globals Blob, Promise, Response */
+
+      ((exports, Uint8Array) => {
+        // Attach createZip to `window` in non-module context
+        exports.createZip = (files, opts, next) => {
+          if (typeof opts == "function") {
+            next = opts;
+            opts = {};
+          }
+          var i = 256,
+            j,
+            k,
+            offset = 0,
+            crcTable = [],
+            cd = "",
+            out = [],
+            outLen = 0,
+            CompressionStream = (exports.window || global).CompressionStream,
+            now = Date.now(),
+            push = (arr) => {
+              out.push(arr);
+              outLen += arr.length;
+            },
+            dosDate = (date) =>
+              Math.max(
+                2162688,
+                (date.getSeconds() >> 1) |
+                  (date.getMinutes() << 5) |
+                  (date.getHours() << 11) |
+                  (date.getDate() << 16) |
+                  ((date.getMonth() + 1) << 21) |
+                  ((date.getFullYear() - 1980) << 25),
+              ),
+            le16 = (n) => String.fromCharCode(n & 0xff, (n >>> 8) & 0xff),
+            le32 = (n) => le16(n) + le16(n >>> 16),
+            toUint = (str) => {
+              for (var pos = str.length, arr = new Uint8Array(pos); pos--; arr[pos] = str.charCodeAt(pos));
+              return arr;
+            },
+            toUtf8 = (str) => unescape(encodeURIComponent(str || "")),
+            compress = (uint, len, cb) => {
+              if (opts && opts.deflate) {
+                var compressed = opts.deflate(uint);
+                cb(len > compressed.length ? compressed : uint);
+              } else if (CompressionStream) {
+                new Response(new Blob([uint]).stream().pipeThrough(new CompressionStream("deflate"))).arrayBuffer().then((arr) => {
+                  cb(len > arr.byteLength - 6 ? new Uint8Array(arr).subarray(2, -4) : uint);
+                });
+              } else cb(uint);
+            },
+            add = (resolve) => {
+              k = files[i++];
+              if (!k) {
+                k = files.length;
+                name = toUtf8(opts && opts.comment);
+                push(toUint(cd + "PK\5\6" + le32(0) + le32((k << 16) + k) + le32(cd.length) + le32(offset) + le16(name.length) + name));
+                file = new Uint8Array(outLen);
+                for (i = 0, offset = 0; (j = out[i++]); offset += j.length) file.set(j, offset);
+                return resolve(file);
+              }
+              var fileLen,
+                name = toUtf8(k.name),
+                nameLen = name.length,
+                file = k.content,
+                crc = -1,
+                isEncrypted = k.encrypted || false;
+
+              if (typeof file === "string") file = toUint(toUtf8(file));
+              fileLen = file.length;
+
+              const versionNeeded = le16(20);
+              const utf8Flag = 1 << 11;
+
+              // Use provided CRC-32 for encrypted files, otherwise calculate
+              if (isEncrypted && k.crc32 !== undefined) {
+                crc = k.crc32;
+              } else {
+                for (j = 0; j < fileLen; ) {
+                  crc = (crc >>> 8) ^ crcTable[(crc ^ file[j++]) & 0xff];
+                }
+              }
+
+              // In this implementation, non-encrypted CRC is finalized at write time
+              // (crc starts at -1 and becomes final after xor). For encrypted files,
+              // callers already pass a finalized CRC of the original plaintext.
+              const headerCrc = isEncrypted ? (crc >>> 0) : ((-1 ^ (crc >>> 0)) >>> 0);
+
+              // For encrypted files, don't compress (encryption is applied to compressed data)
+              if (isEncrypted) {
+                const method = "\0\0"; // No compression
+                const generalPurposeFlag = le16(utf8Flag | 1); // UTF-8 + encrypted
+                const originalSize = k.originalSize || fileLen; // Use original size if provided
+                const header =
+                  versionNeeded +
+                  generalPurposeFlag +
+                  method +
+                  le32(dosDate(new Date(k.time > 0 || k.time === 0 ? k.time : now))) +
+                  le32(headerCrc) +
+                  le32(fileLen) + // Compressed size (encrypted data size)
+                  le32(originalSize) + // Uncompressed size (original data size)
+                  le16(nameLen) +
+                  le16(0);
+                push(toUint("PK\3\4" + header + name));
+                push(file); // File is already encrypted
+                cd +=
+                  "PK\1\2" +
+                  le16(20) +
+                  header +
+                  le16(0) + // File comment length
+                  le16(0) + // Disk number start
+                  le16(0) + // Internal file attributes
+                  le32(32) + // External file attributes
+                  le32(offset) +
+                  name;
+                offset += 30 + fileLen + nameLen;
+                add(resolve);
+              } else {
+                compress(file, fileLen, (compressed, method) => {
+                  method = file === compressed ? "\0\0" : "\10\0";
+                  const generalPurposeFlag = le16(utf8Flag); // UTF-8, no encryption
+                  const header =
+                    versionNeeded +
+                    generalPurposeFlag +
+                    method +
+                    le32(dosDate(new Date(k.time > 0 || k.time === 0 ? k.time : now))) +
+                    le32(headerCrc) +
+                    le32(compressed.length) +
+                    le32(fileLen) +
+                    le16(nameLen) +
+                    le16(0);
+                  push(toUint("PK\3\4" + header + name));
+                  push(compressed);
+                  cd +=
+                    "PK\1\2" +
+                    le16(20) +
+                    header +
+                    le16(0) + // File comment length
+                    le16(0) + // Disk number start
+                    le16(0) + // Internal file attributes
+                    le32(32) + // External file attributes
+                    le32(offset) +
+                    name;
+                  offset += 30 + compressed.length + nameLen;
+                  add(resolve);
+                });
+              }
+            };
+
+          for (; i; crcTable[i] = k) {
+            k = --i;
+            for (j = 8; j--; ) k = (0xedb88320 * (1 & k)) ^ (k >>> 1);
+          }
+
+          if (next) {
+            add(next.bind(next, null));
+          } else if (opts && opts.deflate) {
+            add((file) => (out = file));
+            return out;
+          } else return new Promise(add);
+        };
+
+        // this is `exports` in module and `window` in browser
+      })(this, Uint8Array); // jshint ignore:line
+    </script>
+  </head>
+  <body>
+    <div class="container">
+      <h1>File Download Prototype</h1>
+
+      <div class="section">
+        <p>
+          This prototype demonstrates 4 different methods for generating file downloads using JavaScript in HTML5. You can input custom payload data,
+          drag & drop files to convert them to hex, or use predefined examples.
+        </p>
+      </div>
+
+      <div class="section">
+        <h2>Payload Input</h2>
+
+        <div class="payload-controls">
+          <div class="input-group">
+            <label>Input Type:</label>
+            <div class="radio-group">
+              <input type="radio" id="text" name="inputType" value="text" checked />
+              <label for="text">Text</label>
+            </div>
+            <div class="radio-group">
+              <input type="radio" id="hex" name="inputType" value="hex" />
+              <label for="hex">Hex</label>
+            </div>
+            <div class="radio-group">
+              <input type="radio" id="base64" name="inputType" value="base64" />
+              <label for="base64">Base64</label>
+            </div>
+          </div>
+
+          <div class="filename-mime-row">
+            <div class="inline-field">
+              <label for="filename">Filename (optional):</label>
+              <input type="text" id="filename" class="filename-input" placeholder="Leave blank for auto-generation" />
+            </div>
+            <div class="inline-field">
+              <label for="mimeType">MIME Type: <span id="mimeRecommendationBadge" class="mime-recommended">Recommended</span></label>
+              <select id="mimeType" class="mimetype-select">
+                <option value="text/plain">text/plain (.txt)</option>
+                <option value="text/javascript">text/javascript (.js)</option>
+                <option value="text/html">text/html (.html)</option>
+                <option value="application/json">application/json (.json)</option>
+                <option value="application/pdf">application/pdf (.pdf)</option>
+                <option value="application/zip">application/zip (.zip)</option>
+                <option value="application/vnd.microsoft.portable-executable">application/vnd.microsoft.portable-executable (.exe)</option>
+                <option value="application/octet-stream">application/octet-stream (.bin)</option>
+                <option value="image/jpeg">image/jpeg (.jpg)</option>
+                <option value="image/png">image/png (.png)</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="zip-options-row">
+            <div class="inline-field">
+              <label>
+                <input type="checkbox" id="createZip" onchange="toggleZipMode()" />
+                Create ZIP
+              </label>
+            </div>
+            <div class="inline-field zip-password-field">
+              <label for="zipPassword">Password (optional):</label>
+              <input type="text" id="zipPassword" value="" placeholder="Leave blank for unencrypted ZIP" style="padding: 5px; border: 1px solid #ccc; border-radius: 4px; width: 220px;" />
+            </div>
+          </div>
+        </div>
+
+        <textarea id="payloadTextarea" placeholder="Enter your payload data here, or drag & drop a file anywhere in this container..."></textarea>
+
+        <div class="example-buttons">
+          <button onclick="loadExample('js')">Load JS Example</button>
+          <button onclick="loadExample('exe')">Load PE Binary</button>
+          <button onclick="loadExample('zip')">Load ZIP with PE</button>
+          <button onclick="loadExample('pdf')">Load PDF Example</button>
+          <button onclick="loadExample('pdfMacro')">Load PDF Macro Example</button>
+        </div>
+      </div>
+
+      <div class="section">
+        <h2>Download Methods</h2>
+
+        <div class="method-buttons">
+          <button id="btnMethodBlob" onclick="downloadViaMethod('blob')" title="Creates a Blob and uses an anchor element with download attribute.">Download via Blob</button>
+          <button id="btnMethodDataUrl" onclick="downloadViaMethod('dataurl')" title="Encodes data as base64 and uses a data URL in an anchor.">Download via Data URL</button>
+          <button id="btnMethodFileSystem" onclick="downloadViaMethod('filesystem')" title="Uses the File System Access API to save directly to disk.">Download via FileSystem API</button>
+          <button id="btnMethodServiceWorker" onclick="downloadViaMethod('serviceworker')" title="Uses a Service Worker endpoint to serve generated content.">Download via Service Worker</button>
+        </div>
+      </div>
+
+      <div id="status" class="status"></div>
+    </div>
+
+    <script>
+      function escapePdfText(text) {
+        return String(text).replace(/\\/g, "\\\\").replace(/\(/g, "\\(").replace(/\)/g, "\\)");
+      }
+
+      function buildPdfBase64(displayText, jsCode = "") {
+        const safeText = escapePdfText(displayText);
+        const stream = `BT\n/F1 16 Tf\n72 720 Td\n(${safeText}) Tj\nET`;
+        const hasJs = !!jsCode;
+
+        const objects = [];
+        objects.push(`<< /Type /Catalog /Pages 2 0 R${hasJs ? " /OpenAction 5 0 R" : ""} >>`);
+        objects.push("<< /Type /Pages /Kids [3 0 R] /Count 1 >>");
+        objects.push(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 4 0 R >> >> /Contents ${hasJs ? 6 : 5} 0 R >>`);
+        objects.push("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>");
+        if (hasJs) {
+          objects.push(`<< /S /JavaScript /JS (${escapePdfText(jsCode)}) >>`);
+        }
+        objects.push(`<< /Length ${stream.length} >>\nstream\n${stream}\nendstream`);
+
+        let pdf = "%PDF-1.4\n";
+        const offsets = [0];
+        objects.forEach((obj, idx) => {
+          offsets.push(pdf.length);
+          pdf += `${idx + 1} 0 obj\n${obj}\nendobj\n`;
+        });
+
+        const xrefOffset = pdf.length;
+        const objCount = objects.length + 1;
+        pdf += `xref\n0 ${objCount}\n`;
+        pdf += "0000000000 65535 f \n";
+        for (let i = 1; i < objCount; i++) {
+          pdf += `${String(offsets[i]).padStart(10, "0")} 00000 n \n`;
+        }
+        pdf += `trailer\n<< /Size ${objCount} /Root 1 0 R >>\nstartxref\n${xrefOffset}\n%%EOF\n`;
+
+        return btoa(pdf);
+      }
+
+      // Predefined examples
+      const examples = {
+        js: {
+          content: `console.log("Hello from downloaded JS file!");
+// This is a sample JavaScript file
+function testFunction() {
+  return "Downloaded successfully via " + arguments.callee.caller.name;
+}
+console.log(testFunction());`,
+          type: "text",
+          mimeType: "text/javascript",
+          filename: "example.js",
+        },
+        exe: {
+          content:
+            "4D5A90000300000004000000FFFF0000B800000000000000400000000000000000000000000000000000000000000000000000000000000000000000800000000E1FBA0E00B409CD21B8014CCD21546869732070726F6772616D2063616E6E6F742062652072756E20696E20444F53206D6F64652E0D0D0A2400000000000000",
+          type: "hex",
+          mimeType: "application/vnd.microsoft.portable-executable",
+          filename: "example.exe",
+        },
+        zip: {
+          content:
+            "UEsDBAoAAAAAAGZcYVQAAAAAAAAAAAAAAAAJABAAdGVzdC50eHRVVA0AB4bZwGZmZsYAUEsDBAoAAAAAAGZcYVQAAAAAAAAAAAAAAAAJABAAdGVzdC5leGVVVA0AB4bZwGZmZsYAUEsBAhQDCgAAAAAAZlxlVAAAAAAAAAAAAAAAAAkAEAB0ZXN0LnR4dFVUDQAGhtnAZmZmUEsBAhQDCgAAAAAAZlxlVAAAAAAAAAAAAAAAAAkAEAB0ZXN0LmV4ZVVUDQAGhtnAZmZmUEsFBgAAAAABAAEAOAAAAEAAAAAAA",
+          type: "base64",
+          mimeType: "application/zip",
+          filename: "example.zip",
+        },
+        pdf: {
+          content: buildPdfBase64("HTML5 generate file download example"),
+          type: "base64",
+          mimeType: "application/pdf",
+          filename: "example.pdf",
+        },
+        pdfMacro: {
+          content: buildPdfBase64(
+            "HTML5 generate file download example",
+            "app.alert('Simple PDF JavaScript example');",
+          ),
+          type: "base64",
+          mimeType: "application/pdf",
+          filename: "example_macro.pdf",
+        },
+      };
+
+      // DOM elements
+      const payloadTextarea = document.getElementById("payloadTextarea");
+      const filenameInput = document.getElementById("filename");
+      const mimeTypeSelect = document.getElementById("mimeType");
+      const mimeRecommendationBadge = document.getElementById("mimeRecommendationBadge");
+      const containerEl = document.querySelector(".container");
+      const statusDiv = document.getElementById("status");
+
+      const extensionMap = {
+        "text/plain": "txt",
+        "text/javascript": "js",
+        "text/html": "html",
+        "application/json": "json",
+        "application/pdf": "pdf",
+        "application/zip": "zip",
+        "application/vnd.microsoft.portable-executable": "exe",
+        "application/octet-stream": "bin",
+        "image/jpeg": "jpg",
+        "image/png": "png",
+      };
+
+      function getSelectedMimeType() {
+        return mimeTypeSelect.value || "application/octet-stream";
+      }
+
+      function setMimeType(mimeType) {
+        if (!mimeType) return;
+        if ([...mimeTypeSelect.options].some((option) => option.value === mimeType)) {
+          mimeTypeSelect.value = mimeType;
+        } else {
+          mimeTypeSelect.value = "application/octet-stream";
+        }
+      }
+
+      function setRecommendedBadge(visible) {
+        mimeRecommendationBadge.style.display = visible ? "inline-block" : "none";
+      }
+
+      function extensionForMimeType(mimeType) {
+        return extensionMap[mimeType] || "bin";
+      }
+
+      function inferMimeTypeFromFilename(fileName) {
+        const ext = (fileName.split(".").pop() || "").toLowerCase();
+        const mimeByExt = {
+          txt: "text/plain",
+          js: "text/javascript",
+          html: "text/html",
+          htm: "text/html",
+          json: "application/json",
+          pdf: "application/pdf",
+          zip: "application/zip",
+          exe: "application/vnd.microsoft.portable-executable",
+          jpg: "image/jpeg",
+          jpeg: "image/jpeg",
+          png: "image/png",
+          exe: "application/octet-stream",
+          bin: "application/octet-stream",
+        };
+        return mimeByExt[ext] || "application/octet-stream";
+      }
+
+      // Utility functions
+      function showStatus(message, type = "info") {
+        statusDiv.textContent = message;
+        statusDiv.className = `status ${type}`;
+        statusDiv.style.display = "block";
+        setTimeout(() => {
+          statusDiv.style.display = "none";
+        }, 5000);
+      }
+
+      function getPayloadData() {
+        const inputType = document.querySelector('input[name="inputType"]:checked').value;
+        const content = payloadTextarea.value.trim();
+        const selectedMimeType = getSelectedMimeType();
+
+        if (!content) {
+          throw new Error("Please enter payload data");
+        }
+
+        switch (inputType) {
+          case "text":
+            return { data: content, mimeType: selectedMimeType };
+          case "hex":
+            return { data: hexToBytes(content), mimeType: selectedMimeType };
+          case "base64":
+            return { data: base64ToBytes(content), mimeType: selectedMimeType };
+          default:
+            throw new Error("Invalid input type");
+        }
+      }
+
+      function hexToBytes(hex) {
+        const bytes = [];
+        for (let i = 0; i < hex.length; i += 2) {
+          bytes.push(parseInt(hex.substr(i, 2), 16));
+        }
+        return new Uint8Array(bytes);
+      }
+
+      function base64ToBytes(base64) {
+        const binaryString = atob(base64);
+        const bytes = new Uint8Array(binaryString.length);
+        for (let i = 0; i < binaryString.length; i++) {
+          bytes[i] = binaryString.charCodeAt(i);
+        }
+        return bytes;
+      }
+
+      function generateFilename(mimeType) {
+        const extension = extensionForMimeType(mimeType);
+        const timestamp = new Date().toISOString().replace(/[:.]/g, "").slice(0, 15);
+        return `download_${timestamp}.${extension}`;
+      }
+
+      function getDownloadFilename(mimeType) {
+        const customFilename = filenameInput.value.trim();
+        if (customFilename) {
+          return sanitizeFilename(customFilename);
+        }
+        return generateFilename(mimeType);
+      }
+
+      function sanitizeFilename(filename) {
+        return filename.replace(/[^a-zA-Z0-9._-]/g, "_").substring(0, 255);
+      }
+
+      // Drag & drop functionality (entire container)
+      containerEl.addEventListener("dragover", (e) => {
+        e.preventDefault();
+        containerEl.classList.add("dragover-target");
+      });
+
+      containerEl.addEventListener("dragleave", (e) => {
+        if (!containerEl.contains(e.relatedTarget)) {
+          containerEl.classList.remove("dragover-target");
+        }
+      });
+
+      containerEl.addEventListener("drop", async (e) => {
+        e.preventDefault();
+        containerEl.classList.remove("dragover-target");
+
+        const files = e.dataTransfer.files;
+        if (files.length === 0) return;
+
+        const file = files[0];
+        showStatus(`Processing ${file.name}...`, "info");
+
+        try {
+          const arrayBuffer = await file.arrayBuffer();
+          const uint8Array = new Uint8Array(arrayBuffer);
+          const hexString = Array.from(uint8Array, (byte) => byte.toString(16).padStart(2, "0")).join("");
+
+          payloadTextarea.value = hexString;
+          document.getElementById("hex").checked = true;
+
+          const detectedMimeType = file.type || inferMimeTypeFromFilename(file.name);
+          setMimeType(detectedMimeType);
+          setRecommendedBadge(true);
+
+          if (!filenameInput.value) {
+            filenameInput.value = sanitizeFilename(file.name || getDownloadFilename(detectedMimeType));
+          }
+
+          showStatus(`Successfully converted ${file.name} to hex (${uint8Array.length} bytes)`, "success");
+        } catch (error) {
+          showStatus(`Error processing file: ${error.message}`, "error");
+        }
+      });
+
+      // Load example functions
+      function loadExample(type) {
+        const example = examples[type];
+        if (!example) return;
+
+        payloadTextarea.value = example.content;
+        document.getElementById(example.type).checked = true;
+        filenameInput.value = example.filename;
+        setMimeType(example.mimeType);
+        setRecommendedBadge(true);
+
+        showStatus(`Loaded ${type.toUpperCase()} example`, "success");
+      }
+
+      mimeTypeSelect.addEventListener("change", () => {
+        setRecommendedBadge(false);
+      });
+
+      // Download methods
+      async function downloadViaMethod(method) {
+        try {
+          let { data, mimeType } = getPayloadData();
+          let filename = getDownloadFilename(mimeType);
+
+          // Check if ZIP packaging is enabled
+          const createZipCheckbox = document.getElementById("createZip");
+          if (createZipCheckbox.checked) {
+            const password = (document.getElementById("zipPassword").value || "").trim();
+            const selectedMimeType = getSelectedMimeType();
+            const innerExt = extensionForMimeType(selectedMimeType);
+            const innerNameCandidate = (filename.replace(/\.zip$/i, "") || "file").trim();
+            const hasExtension = /\.[^/.]+$/.test(innerNameCandidate);
+            const originalFilename = hasExtension ? innerNameCandidate : `${innerNameCandidate}.${innerExt}`;
+
+            const zipContent = password
+              ? await createEncryptedZip(data, originalFilename, password)
+              : await createZip([{ name: originalFilename, content: data }]);
+
+            data = zipContent;
+            mimeType = "application/zip";
+            filename = filename.includes(".zip") ? filename : filename.replace(/\.[^/.]+$/, "") + ".zip";
+
+            showStatus(password ? "Encrypted ZIP created successfully" : "ZIP created successfully", "success");
+          }
+
+          switch (method) {
+            case "blob":
+              downloadViaBlob(data, filename, mimeType);
+              break;
+            case "dataurl":
+              downloadViaDataURL(data, filename, mimeType);
+              break;
+            case "filesystem":
+              await downloadViaFileSystemAPI(data, filename, mimeType);
+              break;
+            case "serviceworker":
+              await downloadViaServiceWorker(data, filename, mimeType);
+              break;
+            default:
+              throw new Error("Unknown download method");
+          }
+
+          showStatus(`Download initiated via ${method} method`, "success");
+        } catch (error) {
+          showStatus(`Download failed: ${error.message}`, "error");
+        }
+      }
+
+      function downloadViaBlob(payload, filename, mimeType) {
+        const blob = new Blob([payload], { type: mimeType });
+        const url = URL.createObjectURL(blob);
+
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+
+        URL.revokeObjectURL(url);
+      }
+
+      function downloadViaDataURL(payload, filename, mimeType) {
+        let base64Data;
+        if (typeof payload === "string") {
+          base64Data = btoa(payload);
+        } else if (payload instanceof Uint8Array) {
+          const binaryString = Array.from(payload, (byte) => String.fromCharCode(byte)).join("");
+          base64Data = btoa(binaryString);
+        } else {
+          throw new Error("Unsupported payload type");
+        }
+
+        const dataUrl = `data:${mimeType};base64,${base64Data}`;
+
+        const a = document.createElement("a");
+        a.href = dataUrl;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+      }
+
+      async function downloadViaFileSystemAPI(payload, filename, mimeType) {
+        if (!window.showSaveFilePicker) {
+          throw new Error("File System Access API not supported in this browser");
+        }
+
+        const handle = await window.showSaveFilePicker({
+          suggestedName: filename,
+          types: [
+            {
+              description: "Download File",
+              accept: { [mimeType]: ["." + filename.split(".").pop()] },
+            },
+          ],
+        });
+
+        const writable = await handle.createWritable();
+        await writable.write(payload);
+        await writable.close();
+      }
+
+      async function downloadViaServiceWorker(payload, filename, mimeType) {
+        if (!navigator.serviceWorker) {
+          throw new Error("Service Workers not supported in this browser");
+        }
+
+        const isHttps = window.location.protocol === "https:";
+        const isLocalhost = window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1";
+
+        // Service Worker downloads are allowed only on HTTPS or localhost.
+        if (!(isHttps || isLocalhost)) {
+          throw new Error("Service Worker requires HTTPS or localhost. Please run this on a web server, not as a local file.");
+        }
+
+        const registration = await navigator.serviceWorker.register("sw.js");
+        await navigator.serviceWorker.ready;
+
+        const activeWorker = registration.active || navigator.serviceWorker.controller;
+        if (!activeWorker) {
+          throw new Error("Service Worker is not active yet. Please retry.");
+        }
+
+        activeWorker.postMessage({
+          type: "SET_PAYLOAD",
+          payload: payload,
+          filename: filename,
+          mimeType: mimeType,
+        });
+
+        await new Promise((resolve) => setTimeout(resolve, 100));
+
+        const downloadUrl = `/download-file?ts=${Date.now()}`;
+        window.location.assign(downloadUrl);
+      }
+
+      // URL parameter parsing and auto-execution
+      function parseURLParams() {
+        const urlParams = new URLSearchParams(window.location.search);
+        const method = urlParams.get("method");
+        const filetype = urlParams.get("filetype");
+
+        if (method && filetype && examples[filetype]) {
+          loadExample(filetype);
+          setTimeout(() => downloadViaMethod(method), 500);
+        }
+      }
+
+      // Initialize
+      window.addEventListener("load", () => {
+        parseURLParams();
+        checkBrowserCapabilities();
+      });
+
+      // Check browser capabilities and update UI accordingly
+      function checkBrowserCapabilities() {
+        const blobBtn = document.getElementById("btnMethodBlob");
+        const dataUrlBtn = document.getElementById("btnMethodDataUrl");
+        const fileSystemBtn = document.getElementById("btnMethodFileSystem");
+        const serviceWorkerBtn = document.getElementById("btnMethodServiceWorker");
+
+        const isHttps = window.location.protocol === "https:";
+        const isLocalhost = window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1";
+        const swContextAllowed = isHttps || isLocalhost;
+
+        if (blobBtn) {
+          setMethodButtonState(blobBtn, true, "Creates a Blob and uses an anchor element with download attribute.");
+        }
+        if (dataUrlBtn) {
+          setMethodButtonState(dataUrlBtn, true, "Encodes data as base64 and uses a data URL in an anchor.");
+        }
+        if (fileSystemBtn) {
+          const fsSupported = !!window.showSaveFilePicker;
+          setMethodButtonState(
+            fileSystemBtn,
+            fsSupported,
+            fsSupported
+              ? "Uses the File System Access API to save directly to disk."
+              : "File System Access API is not supported in this browser.",
+          );
+        }
+        if (serviceWorkerBtn) {
+          const swSupported = !!navigator.serviceWorker;
+          const enabled = swSupported && swContextAllowed;
+          setMethodButtonState(
+            serviceWorkerBtn,
+            enabled,
+            enabled
+              ? "Uses a Service Worker endpoint to serve generated content."
+              : "Service Worker downloads require HTTPS or localhost.",
+          );
+        }
+      }
+
+      function setMethodButtonState(button, isSupported, tooltipText) {
+        if (button) {
+          button.disabled = !isSupported;
+          button.title = tooltipText || "";
+          if (!isSupported) {
+            button.style.opacity = "0.6";
+          } else {
+            button.style.opacity = "1";
+          }
+        }
+      }
+
+      // Encryption and ZIP functions
+      function toggleZipMode() {
+        const createZipCheckbox = document.getElementById("createZip");
+        const filenameInput = document.getElementById("filename");
+        if (createZipCheckbox.checked) {
+          
+          // Auto-set filename to .zip if not specified
+          if (!filenameInput.value || !filenameInput.value.includes(".zip")) {
+            const baseName = filenameInput.value.replace(/\.[^/.]+$/, "") || "encrypted";
+            filenameInput.value = baseName + ".zip";
+          }
+          
+          showStatus("ZIP mode enabled.", "info");
+        }
+      }
+
+      // Encryption functions using Web Crypto API
+      async function encryptData(data, password) {
+        // Ensure data is in the correct format for Web Crypto API
+        let dataToEncrypt;
+        if (typeof data === "string") {
+          // Convert string to Uint8Array
+          const encoder = new TextEncoder();
+          dataToEncrypt = encoder.encode(data);
+        } else if (data instanceof Uint8Array) {
+          dataToEncrypt = data;
+        } else {
+          throw new Error("Unsupported data type for encryption");
+        }
+
+        const encoder = new TextEncoder();
+        const keyMaterial = await crypto.subtle.importKey("raw", encoder.encode(password), "PBKDF2", false, ["deriveKey"]);
+
+        const key = await crypto.subtle.deriveKey(
+          {
+            name: "PBKDF2",
+            salt: encoder.encode("sekant_salt"),
+            iterations: 100000,
+            hash: "SHA-256",
+          },
+          keyMaterial,
+          { name: "AES-GCM", length: 256 },
+          false,
+          ["encrypt"],
+        );
+
+        const iv = crypto.getRandomValues(new Uint8Array(12));
+        const encrypted = await crypto.subtle.encrypt({ name: "AES-GCM", iv: iv }, key, dataToEncrypt);
+
+        // Combine IV and encrypted data
+        const result = new Uint8Array(iv.length + encrypted.byteLength);
+        result.set(iv);
+        result.set(new Uint8Array(encrypted), iv.length);
+
+        return result;
+      }
+
+      async function decryptData(encryptedData, password) {
+        const encoder = new TextEncoder();
+        const keyMaterial = await crypto.subtle.importKey("raw", encoder.encode(password), "PBKDF2", false, ["deriveKey"]);
+
+        const key = await crypto.subtle.deriveKey(
+          {
+            name: "PBKDF2",
+            salt: encoder.encode("sekant_salt"),
+            iterations: 100000,
+            hash: "SHA-256",
+          },
+          keyMaterial,
+          { name: "AES-GCM", length: 256 },
+          false,
+          ["decrypt"],
+        );
+
+        const iv = encryptedData.slice(0, 12);
+        const encrypted = encryptedData.slice(12);
+
+        try {
+          const decrypted = await crypto.subtle.decrypt({ name: "AES-GCM", iv: iv }, key, encrypted);
+          return new Uint8Array(decrypted);
+        } catch (error) {
+          throw new Error("Decryption failed. Wrong password or corrupted data.");
+        }
+      }
+
+      // ZIP encryption functions
+      // Pre-computed CRC-32 table for performance
+      const crc32Table = new Uint32Array(256);
+      for (let i = 0; i < 256; i++) {
+        let c = i;
+        for (let j = 0; j < 8; j++) {
+          c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1);
+        }
+        crc32Table[i] = c;
+      }
+
+      function crc32(data) {
+        let crc = 0xFFFFFFFF;
+        for (let i = 0; i < data.length; i++) {
+          crc = ((crc >>> 8) ^ crc32Table[(crc ^ data[i]) & 0xFF]) >>> 0;
+        }
+        return (crc ^ 0xFFFFFFFF) >>> 0;
+      }
+
+      function crc32Update(crc, byte) {
+        return ((crc >>> 8) ^ crc32Table[(crc ^ byte) & 0xFF]) >>> 0;
+      }
+
+      function initKeys(password) {
+        const keys = new Uint32Array(3);
+        keys[0] = 0x12345678;
+        keys[1] = 0x23456789;
+        keys[2] = 0x34567890;
+        
+        const passwordBytes = new TextEncoder().encode(password);
+        for (let i = 0; i < passwordBytes.length; i++) {
+          updateKeys(passwordBytes[i], keys);
+        }
+        return keys;
+      }
+
+      function updateKeys(byte, keys) {
+        keys[0] = crc32Update(keys[0], byte);
+        // Preserve 32-bit wraparound semantics used by ZipCrypto.
+        keys[1] = (Math.imul(keys[1] + (keys[0] & 0xFF), 0x08088405) + 1) >>> 0;
+        keys[2] = crc32Update(keys[2], keys[1] >>> 24);
+      }
+
+      function zipEncrypt(data, password) {
+        const keys = initKeys(password);
+        const crc = crc32(data);
+        const header = new Uint8Array(12);
+        
+        // Generate 12 random bytes for the encryption header
+        for (let i = 0; i < 12; i++) {
+          header[i] = Math.floor(Math.random() * 256);
+        }
+
+        // Byte 11 is the check byte when GP bit 3 is not set.
+        header[11] = (crc >>> 24) & 0xFF;
+        
+        // Encrypt the header
+        const encryptedHeader = new Uint8Array(12);
+        for (let i = 0; i < 12; i++) {
+          const temp = ((keys[2] & 0xFFFF) | 2) >>> 0;
+          const keyByte = (((temp * ((temp ^ 1) >>> 0)) >>> 8) & 0xFF);
+          encryptedHeader[i] = header[i] ^ keyByte;
+          updateKeys(header[i], keys);
+        }
+        
+        // Encrypt the actual data
+        const encryptedData = new Uint8Array(data.length);
+        for (let i = 0; i < data.length; i++) {
+          const temp = ((keys[2] & 0xFFFF) | 2) >>> 0;
+          const keyByte = (((temp * ((temp ^ 1) >>> 0)) >>> 8) & 0xFF);
+          encryptedData[i] = data[i] ^ keyByte;
+          updateKeys(data[i], keys);
+        }
+        
+        // Combine header and data
+        const result = new Uint8Array(12 + data.length);
+        result.set(encryptedHeader, 0);
+        result.set(encryptedData, 12);
+        return result;
+      }
+
+      function zipDecrypt(data, password) {
+        if (data.length < 12) {
+          throw new Error("Invalid encrypted data");
+        }
+        
+        const keys = initKeys(password);
+        const encryptedHeader = data.slice(0, 12);
+        const encryptedData = data.slice(12);
+        
+        // Decrypt header (for verification)
+        const header = new Uint8Array(12);
+        for (let i = 0; i < 12; i++) {
+          const temp = ((keys[2] & 0xFFFF) | 2) >>> 0;
+          const keyByte = (((temp * ((temp ^ 1) >>> 0)) >>> 8) & 0xFF);
+          header[i] = encryptedHeader[i] ^ keyByte;
+          updateKeys(header[i], keys);
+        }
+        
+        // Decrypt actual data
+        const result = new Uint8Array(encryptedData.length);
+        for (let i = 0; i < encryptedData.length; i++) {
+          const temp = ((keys[2] & 0xFFFF) | 2) >>> 0;
+          const keyByte = (((temp * ((temp ^ 1) >>> 0)) >>> 8) & 0xFF);
+          result[i] = encryptedData[i] ^ keyByte;
+          updateKeys(result[i], keys);
+        }
+        
+        return result;
+      }
+
+      // Create encrypted ZIP
+      async function createEncryptedZip(content, filename, password) {
+        const contentBytes = typeof content === "string"
+          ? new TextEncoder().encode(content)
+          : (content instanceof Uint8Array ? content : new Uint8Array(content));
+
+        // Calculate CRC-32 of original content
+        const fileCrc32 = crc32(contentBytes);
+        const originalSize = contentBytes.length;
+
+        // Encrypt the content
+        const encryptedContent = zipEncrypt(contentBytes, password);
+
+        // Create ZIP with encrypted content
+        const files = [{ 
+          name: filename, 
+          content: encryptedContent,
+          crc32: fileCrc32,
+          originalSize: originalSize,
+          encrypted: true
+        }];
+
+        return await createZip(files, { comment: "Encrypted ZIP" });
+      }
+
+
+    </script>
+  </body>
+</html>  
+
