@@ -107,3 +107,15 @@ The application automatically detects browser capabilities and disables unsuppor
 - `index.html` - Main application with UI and JavaScript logic
 - `sw.js` - Service Worker for the Service Worker download method
 - `docs/file_download_prototype_plan.md` - Detailed implementation plan
+
+## Disclaimer
+
+This tool is developed solely for educational, cybersecurity research, and 
+defensive testing purposes. Unauthorized testing or deployment of this software 
+against systems you do not own or have explicit written permission to test is 
+strictly prohibited and may violate local, national, and international laws.
+
+The author assumes no liability and is not responsible for any misuse, damage, 
+or legal consequences caused by this program. By downloading or using this software, 
+you agree to use it at your own risk and in full compliance with all applicable 
+laws and ethical hacking standards.
