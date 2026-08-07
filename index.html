@@ -454,7 +454,6 @@
         <div class="example-buttons">
           <button onclick="loadExample('js')">Load JS Example</button>
           <button onclick="loadExample('exe')">Load PE Binary</button>
-          <button onclick="loadExample('zip')">Load ZIP with PE</button>
           <button onclick="loadExample('pdf')">Load PDF Example</button>
           <button onclick="loadExample('pdfMacro')">Load PDF Macro Example</button>
         </div>
@@ -532,13 +531,6 @@ console.log(testFunction());`,
           type: "hex",
           mimeType: "application/vnd.microsoft.portable-executable",
           filename: "example.exe",
-        },
-        zip: {
-          content:
-            "UEsDBAoAAAAAAGZcYVQAAAAAAAAAAAAAAAAJABAAdGVzdC50eHRVVA0AB4bZwGZmZsYAUEsDBAoAAAAAAGZcYVQAAAAAAAAAAAAAAAAJABAAdGVzdC5leGVVVA0AB4bZwGZmZsYAUEsBAhQDCgAAAAAAZlxlVAAAAAAAAAAAAAAAAAkAEAB0ZXN0LnR4dFVUDQAGhtnAZmZmUEsBAhQDCgAAAAAAZlxlVAAAAAAAAAAAAAAAAAkAEAB0ZXN0LmV4ZVVUDQAGhtnAZmZmUEsFBgAAAAABAAEAOAAAAEAAAAAAA",
-          type: "base64",
-          mimeType: "application/zip",
-          filename: "example.zip",
         },
         pdf: {
           content: buildPdfBase64("HTML5 generate file download example"),
